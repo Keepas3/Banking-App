@@ -59,4 +59,20 @@ public class AuthService {
         if (!match) throw new BankingException("Invalid username or password.");
         return employee;
     }
+
+    public void updateProfile(Customer customer) {
+        customerDAO.updateProfile(customer);
+    }
+
+    public void updatePassword(Customer customer, String oldPassword, String newPassword) {
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new BankingException("New password must be at least 6 characters.");
+        }
+        boolean match = BCrypt.verifyer()
+            .verify(oldPassword.toCharArray(), customer.getPasswordHash()).verified;
+        if (!match) throw new BankingException("Current password is incorrect.");
+        String newHash = BCrypt.withDefaults().hashToString(12, newPassword.toCharArray());
+        customerDAO.updatePassword(customer.getId(), newHash);
+        customer.setPasswordHash(newHash);
+    }
 }
