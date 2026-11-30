@@ -1,11 +1,13 @@
-package com.bryan.storage;
+package com.bryan.banking.dao;
+
+import com.bryan.banking.dao.interfaces.LogDAO;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.bryan.records.ActivityLog;
+import com.bryan.banking.model.ActivityLog;
 
-public class InMemoryLogData implements LogData {
+public class InMemoryLogDAO implements LogDAO {
 
     private final List<ActivityLog> logs = new ArrayList<>();
 
@@ -16,7 +18,7 @@ public class InMemoryLogData implements LogData {
     }
 
     @Override
-    public List<ActivityLog> findByAccountId(long accountId) {
+    public List<ActivityLog> findByAccountId(int accountId) {
         return logs.stream()
                 .filter(l -> l.getAccountId() != null && l.getAccountId() == accountId)
                 .toList();

@@ -1,4 +1,4 @@
-package com.bryan.storage.mongodb;
+package com.bryan.banking.dao.mongo;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -7,19 +7,19 @@ import java.util.List;
 import org.bson.Document;
 import org.bson.types.ObjectId;
 
-import com.bryan.records.ActionType;
-import com.bryan.records.ActivityLog;
-import com.bryan.storage.LogData;
+import com.bryan.banking.model.ActionType;
+import com.bryan.banking.model.ActivityLog;
+import com.bryan.banking.dao.interfaces.LogDAO;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Sorts;
 
-public class MongoLogData implements LogData {
+public class LogDAOImpl implements LogDAO {
 
     private final MongoCollection<Document> logs;
 
-    public MongoLogData(MongoDatabase database) {
+    public LogDAOImpl(MongoDatabase database) {
         this.logs = database.getCollection("activity_logs");
     }
 
@@ -37,7 +37,7 @@ public class MongoLogData implements LogData {
     }
 
     @Override
-    public List<ActivityLog> findByAccountId(long accountId) {
+    public List<ActivityLog> findByAccountId(int accountId) {
         List<ActivityLog> result = new ArrayList<>();
         for (Document doc : logs.find(Filters.eq("accountId", accountId))
                 .sort(Sorts.descending("timestamp"))) {
@@ -49,10 +49,10 @@ public class MongoLogData implements LogData {
     private ActivityLog toLog(Document doc) {
         return new ActivityLog(
                 doc.getObjectId("_id").toHexString(),
-                doc.getLong("employeeId"),
+                doc.getInteger("employeeId"),
                 ActionType.valueOf(doc.getString("actionType")),
-                doc.getLong("accountId"),
-                doc.getLong("customerId"),
+                doc.getInteger("accountId"),
+                doc.getInteger("customerId"),
                 doc.getString("details"),
                 doc.getDate("timestamp").toInstant());
     }

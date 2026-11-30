@@ -1,18 +1,18 @@
-package com.bryan.records;
+package com.bryan.banking.model;
 
 import java.time.Instant;
 
 public final class ActivityLog {
     private final String id;
-    private final long employeeId;
+    private final int employeeId;
     private final ActionType actionType;
-    private final Long accountId;
-    private final Long customerId;
+    private final Integer accountId;
+    private final Integer customerId;
     private final String details;
     private final Instant timestamp;
 
-    public ActivityLog(String id, long employeeId, ActionType actionType, Long accountId,
-                       Long customerId, String details, Instant timestamp) {
+    public ActivityLog(String id, int employeeId, ActionType actionType, Integer accountId,
+                       Integer customerId, String details, Instant timestamp) {
         this.id = id;
         this.employeeId = employeeId;
         this.actionType = actionType;
@@ -24,13 +24,13 @@ public final class ActivityLog {
 
     public String getId() { 
         return id; }
-    public long getEmployeeId() { 
+    public int getEmployeeId() { 
         return employeeId; }
     public ActionType getActionType() { 
         return actionType; }
-    public Long getAccountId() { 
+    public Integer getAccountId() { 
         return accountId; }
-    public Long getCustomerId() { 
+    public Integer getCustomerId() { 
         return customerId; }
     public String getDetails() { 
         return details; }

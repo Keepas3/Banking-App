@@ -1,4 +1,4 @@
-package com.bryan.storage.mongodb;
+package com.bryan.banking.dao.mongo;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -8,19 +8,19 @@ import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
 
-import com.bryan.storage.NoteData;
-import com.bryan.records.AccountNote;
+import com.bryan.banking.dao.interfaces.NoteDAO;
+import com.bryan.banking.model.AccountNote;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.Sorts;
 
-public class MongoNoteData implements NoteData {
+public class NoteDAOImpl implements NoteDAO {
 
     private final MongoCollection<Document> notes;
 
-    public MongoNoteData(MongoDatabase database) {
+    public NoteDAOImpl(MongoDatabase database) {
         this.notes = database.getCollection("account_notes");
                 notes.createIndex(Indexes.ascending("tags"));
         notes.createIndex(Indexes.compoundIndex(
@@ -41,7 +41,7 @@ public class MongoNoteData implements NoteData {
     }
 
     @Override
-    public List<AccountNote> findByAccountId(long accountId) {
+    public List<AccountNote> findByAccountId(int accountId) {
         List<AccountNote> result = new ArrayList<>();
         for (Document doc : notes.find(Filters.eq("accountId", accountId))
                 .sort(Sorts.descending("createdAt"))) {
@@ -51,7 +51,7 @@ public class MongoNoteData implements NoteData {
     }
 
         @Override
-    public List<AccountNote> findByTags(List<String> tags, boolean matchAll, Long accountId) {
+    public List<AccountNote> findByTags(List<String> tags, boolean matchAll, Integer accountId) {
         Bson filter = matchAll ? Filters.all("tags", tags) : Filters.in("tags", tags);
         if (accountId != null) {
             filter = Filters.and(filter, Filters.eq("accountId", accountId));
@@ -70,11 +70,11 @@ public class MongoNoteData implements NoteData {
 
     private AccountNote toNote(Document doc) {
         return new AccountNote(
-                doc.getLong("accountId"),
+                doc.getInteger("accountId"),
                 doc.getDate("createdAt").toInstant(),
-                doc.getLong("employeeId"),
+                doc.getInteger("employeeId"),
                 doc.getObjectId("_id").toHexString(),
-                doc.getLong("relatedTransactionId"),
+                doc.getInteger("relatedTransactionId"),
                 doc.getList("tags", String.class),
                 doc.getString("text"));
     }

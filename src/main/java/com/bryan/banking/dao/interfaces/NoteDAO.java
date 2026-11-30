@@ -1,19 +1,19 @@
-package com.bryan.storage;
+package com.bryan.banking.dao.interfaces;
 
 import java.util.List;
 
-import com.bryan.records.AccountNote;
+import com.bryan.banking.model.AccountNote;
 
-public interface NoteData {
+public interface NoteDAO {
 
     /** Saves a new note and returns it with its id filled in. */
     AccountNote save(AccountNote note);
 
     /** Returns the notes on one account, newest first. */
-    List<AccountNote> findByAccountId(long accountId);
+    List<AccountNote> findByAccountId(int accountId);
 
         /** accountId null means all accounts. matchAll false means "any of these tags". */
-    List<AccountNote> findByTags(List<String> tags, boolean matchAll, Long accountId);
+    List<AccountNote> findByTags(List<String> tags, boolean matchAll, Integer accountId);
 
     List<String> findAllTags();
 }

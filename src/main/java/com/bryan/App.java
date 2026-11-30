@@ -31,10 +31,6 @@ public class App {
 
         try (MongoClient mongo = MongoClients.create(mongoUri)) {
             mongo.getDatabase(mongoDatabase).runCommand(new Document("ping", 1));
-                                    var noteData = new com.bryan.storage.mongodb.MongoNoteData(mongo.getDatabase(mongoDatabase));
-            noteData.save(new com.bryan.records.AccountNote(42, java.time.Instant.now(), 3, null, null,
-                    java.util.List.of("customer-contact"), "My first note"));
-            System.out.println("Notes on account 42: " + noteData.findByAccountId(42).size());
             System.out.println("MongoDB connected");
         }
     }

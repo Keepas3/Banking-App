@@ -1,12 +1,14 @@
-package com.bryan.storage;
+package com.bryan.banking.dao;
+
+import com.bryan.banking.dao.interfaces.NoteDAO;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import com.bryan.records.AccountNote;
+import com.bryan.banking.model.AccountNote;
 
-/** Test double for NoteData that keeps notes in a list instead of MongoDB. */
-public class InMemoryNoteData implements NoteData {
+/** Test double for NoteDAO that keeps notes in a list instead of MongoDB. */
+public class InMemoryNoteDAO implements NoteDAO {
 
     private final List<AccountNote> notes = new ArrayList<>();
 
@@ -17,12 +19,12 @@ public class InMemoryNoteData implements NoteData {
     }
 
     @Override
-    public List<AccountNote> findByAccountId(long accountId) {
+    public List<AccountNote> findByAccountId(int accountId) {
         return notes.stream().filter(n -> n.getAccountId() == accountId).toList();
     }
 
     @Override
-    public List<AccountNote> findByTags(List<String> tags, boolean matchAll, Long accountId) {
+    public List<AccountNote> findByTags(List<String> tags, boolean matchAll, Integer accountId) {
         return notes.stream()
                 .filter(n -> accountId == null || n.getAccountId() == accountId)
                 .filter(n -> matchAll ? n.getTags().containsAll(tags)

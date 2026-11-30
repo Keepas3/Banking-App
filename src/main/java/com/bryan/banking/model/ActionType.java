@@ -1,4 +1,4 @@
-package com.bryan.records;
+package com.bryan.banking.model;
 
 public enum ActionType {
     VIEW_CUSTOMER_ACCOUNTS,

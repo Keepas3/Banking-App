@@ -1,18 +1,18 @@
-package com.bryan.records;
+package com.bryan.banking.model;
 
 import java.time.Instant;
 import java.util.List;
 
 public final class AccountNote {
     private final String id;
-    private final long accountId;
-    private final long employeeId;
+    private final int accountId;
+    private final int employeeId;
     private final String text;
     private final List<String> tags;
-    private final Long relatedTransactionId;
+    private final Integer relatedTransactionId;
     private final Instant createdAt;
 
-    public AccountNote(long accountId, Instant createdAt, long employeeId, String id, Long relatedTransactionId, List<String> tags, String text) {
+    public AccountNote(int accountId, Instant createdAt, int employeeId, String id, Integer relatedTransactionId, List<String> tags, String text) {
         this.accountId = accountId;
         this.createdAt = createdAt;
         this.employeeId = employeeId;
@@ -26,11 +26,11 @@ public final class AccountNote {
         return id;
     }
 
-    public long getAccountId() {
+    public int getAccountId() {
         return accountId;
     }
 
-    public long getEmployeeId() {
+    public int getEmployeeId() {
         return employeeId;
     }
 
@@ -42,7 +42,7 @@ public final class AccountNote {
         return tags;
     }
 
-    public Long getRelatedTransactionId() {
+    public Integer getRelatedTransactionId() {
         return relatedTransactionId;
     }
 

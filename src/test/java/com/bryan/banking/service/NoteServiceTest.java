@@ -1,4 +1,4 @@
-package com.bryan.rules;
+package com.bryan.banking.service;
 
 import java.util.List;
 
@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Test;
 
-import com.bryan.storage.InMemoryLogData;
-import com.bryan.storage.InMemoryNoteData;
+import com.bryan.banking.dao.InMemoryLogDAO;
+import com.bryan.banking.dao.InMemoryNoteDAO;
 
 class NoteServiceTest {
 
-    private final InMemoryNoteData notes = new InMemoryNoteData();
-    private final InMemoryLogData logs = new InMemoryLogData();
+    private final InMemoryNoteDAO notes = new InMemoryNoteDAO();
+    private final InMemoryLogDAO logs = new InMemoryLogDAO();
     private final NoteService service = new NoteService(notes, new ActivityLogService(logs));
 
     @Test
