@@ -1,0 +1,81 @@
+package com.bryan.storage.mongodb;
+
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+
+import org.bson.Document;
+import org.bson.conversions.Bson;
+import org.bson.types.ObjectId;
+
+import com.bryan.storage.NoteData;
+import com.bryan.records.AccountNote;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.Filters;
+import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.Sorts;
+
+public class MongoNoteData implements NoteData {
+
+    private final MongoCollection<Document> notes;
+
+    public MongoNoteData(MongoDatabase database) {
+        this.notes = database.getCollection("account_notes");
+                notes.createIndex(Indexes.ascending("tags"));
+        notes.createIndex(Indexes.compoundIndex(
+                Indexes.ascending("accountId"), Indexes.descending("createdAt")));
+    }
+
+    @Override
+    public AccountNote save(AccountNote note) {
+        Document doc = new Document("_id", new ObjectId())
+                .append("accountId", note.getAccountId())
+                .append("employeeId", note.getEmployeeId())
+                .append("text", note.getText())
+                .append("tags", note.getTags())
+                .append("relatedTransactionId", note.getRelatedTransactionId())
+                .append("createdAt", Date.from(note.getCreatedAt()));
+        notes.insertOne(doc);
+        return toNote(doc);
+    }
+
+    @Override
+    public List<AccountNote> findByAccountId(long accountId) {
+        List<AccountNote> result = new ArrayList<>();
+        for (Document doc : notes.find(Filters.eq("accountId", accountId))
+                .sort(Sorts.descending("createdAt"))) {
+            result.add(toNote(doc));
+        }
+        return result;
+    }
+
+        @Override
+    public List<AccountNote> findByTags(List<String> tags, boolean matchAll, Long accountId) {
+        Bson filter = matchAll ? Filters.all("tags", tags) : Filters.in("tags", tags);
+        if (accountId != null) {
+            filter = Filters.and(filter, Filters.eq("accountId", accountId));
+        }
+        List<AccountNote> result = new ArrayList<>();
+        for (Document doc : notes.find(filter).sort(Sorts.descending("createdAt"))) {
+            result.add(toNote(doc));
+        }
+        return result;
+    }
+
+    @Override
+    public List<String> findAllTags() {
+        return notes.distinct("tags", String.class).into(new ArrayList<>());
+    }
+
+    private AccountNote toNote(Document doc) {
+        return new AccountNote(
+                doc.getLong("accountId"),
+                doc.getDate("createdAt").toInstant(),
+                doc.getLong("employeeId"),
+                doc.getObjectId("_id").toHexString(),
+                doc.getLong("relatedTransactionId"),
+                doc.getList("tags", String.class),
+                doc.getString("text"));
+    }
+}

@@ -12,11 +12,6 @@ import org.bson.Document;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 
-/**
- * Temporary entry point that checks both database connections.
- * Settings come from application.properties (see application.properties.example);
- * environment variables PG_URL, PG_USER, PG_PASSWORD, MONGO_URI and MONGO_DATABASE override the file.
- */
 public class App {
 
     private static final Path CONFIG_FILE = Path.of("application.properties");
@@ -36,11 +31,13 @@ public class App {
 
         try (MongoClient mongo = MongoClients.create(mongoUri)) {
             mongo.getDatabase(mongoDatabase).runCommand(new Document("ping", 1));
+                                    var noteData = new com.bryan.storage.mongodb.MongoNoteData(mongo.getDatabase(mongoDatabase));
+            noteData.save(new com.bryan.records.AccountNote(42, java.time.Instant.now(), 3, null, null,
+                    java.util.List.of("customer-contact"), "My first note"));
+            System.out.println("Notes on account 42: " + noteData.findByAccountId(42).size());
             System.out.println("MongoDB connected");
         }
     }
-
-    /** Loads application.properties if present; a missing file is fine when env vars are set. */
     private static Properties loadConfig() throws IOException {
         Properties props = new Properties();
         if (Files.exists(CONFIG_FILE)) {
@@ -51,7 +48,6 @@ public class App {
         return props;
     }
 
-    /** Environment variable wins; otherwise the properties file value; otherwise a clear error. */
     private static String setting(Properties config, String envName, String propertyKey) {
         String value = System.getenv(envName);
         if (value == null || value.isBlank()) {
