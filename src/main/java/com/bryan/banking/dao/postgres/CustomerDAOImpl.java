@@ -4,6 +4,8 @@ import com.bryan.banking.dao.interfaces.CustomerDAO;
 import com.bryan.banking.model.Customer;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public class CustomerDAOImpl implements CustomerDAO {
@@ -57,6 +59,36 @@ public class CustomerDAOImpl implements CustomerDAO {
             return Optional.empty();
         } catch (SQLException e) {
             throw new RuntimeException("Failed to find customer: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public Optional<Customer> findByEmail(String email) {
+        String sql = "SELECT * FROM customers WHERE LOWER(email) = LOWER(?)";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, email);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) return Optional.of(mapRow(rs));
+            return Optional.empty();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to find customer by email: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<Customer> search(String query) {
+        String sql = "SELECT * FROM customers WHERE username ILIKE ? OR full_name ILIKE ? OR email ILIKE ? ORDER BY id";
+        String pattern = "%" + query + "%";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, pattern);
+            ps.setString(2, pattern);
+            ps.setString(3, pattern);
+            ResultSet rs = ps.executeQuery();
+            List<Customer> results = new ArrayList<>();
+            while (rs.next()) results.add(mapRow(rs));
+            return results;
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to search customers: " + e.getMessage(), e);
         }
     }
 

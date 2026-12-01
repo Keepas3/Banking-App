@@ -1,6 +1,7 @@
 package com.bryan.banking.dao.interfaces;
 
 import com.bryan.banking.model.Customer;
+import java.util.List;
 import java.util.Optional;
 
 public interface CustomerDAO {
@@ -10,6 +11,10 @@ public interface CustomerDAO {
     Optional<Customer> findById(int id);
 
     Optional<Customer> findByUsername(String username);
+
+    Optional<Customer> findByEmail(String email);
+
+    List<Customer> search(String query);
 
     void updateProfile(Customer customer);
 
