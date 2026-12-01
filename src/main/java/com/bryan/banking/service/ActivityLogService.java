@@ -1,6 +1,9 @@
 package com.bryan.banking.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
 
 import com.bryan.banking.dao.interfaces.LogDAO;
 import com.bryan.banking.model.ActionType;
@@ -24,4 +27,25 @@ public class ActivityLogService {
             return false;
         }
     }
+
+    public List<ActivityLog> getLogs(int accountId) {
+        return logDAO.findByAccountId(accountId);
+    }
+    public List<ActivityLog> getLogsByEmployee(int empId) {
+        return logDAO.findByEmployeeId(empId);
+    }
+    public List<ActivityLog> getLogsByAction(ActionType action) {
+        return logDAO.findByActionType(action);
+    }
+    
+    public List<ActivityLog> getLogsBetween(LocalDate from, LocalDate to) {
+        if (from.isAfter(to)) {
+            throw new IllegalArgumentException("Start date cannot be after end date");
+        }
+        ZoneId zone = ZoneId.systemDefault();
+        Instant start = from.atStartOfDay(zone).toInstant();
+        Instant end = to.plusDays(1).atStartOfDay(zone).toInstant();
+        return logDAO.findByDateRange(start, end);
+    }
+
 }
