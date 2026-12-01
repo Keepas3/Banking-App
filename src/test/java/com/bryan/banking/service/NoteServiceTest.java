@@ -37,4 +37,12 @@ class NoteServiceTest {
 
         assertEquals(1, service.searchByTags(List.of(" suspicious activity"), false, null).size());
     }
+
+    @Test
+    void findsNotesWrittenByOneEmployee() {
+        service.createNote(3,42, "Phone call", List.of("customer-contact"), null);
+        service.createNote(7,42, "Visit", List.of("customer-contact"), null);
+        assertEquals(1, service.getNotesByEmployee(3).size());
+        assertEquals("Phone call", service.getNotesByEmployee(3).get(0).getText());
+    }
 }
