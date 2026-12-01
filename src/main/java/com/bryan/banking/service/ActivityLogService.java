@@ -6,7 +6,6 @@ import com.bryan.banking.dao.interfaces.LogDAO;
 import com.bryan.banking.model.ActionType;
 import com.bryan.banking.model.ActivityLog;
 
-/** Records employee actions. A failed log write never breaks the action itself. */
 public class ActivityLogService {
 
     private final LogDAO logDAO;
@@ -15,7 +14,6 @@ public class ActivityLogService {
         this.logDAO = logDAO;
     }
 
-    /** Returns false if the log could not be saved, so the caller can warn the employee. */
     public boolean record(int employeeId, ActionType action, Integer accountId,
                           Integer customerId, String details) {
         try {

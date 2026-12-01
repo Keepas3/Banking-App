@@ -3,7 +3,6 @@ package com.bryan.banking.util;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Puts note tags into one consistent format: lowercase words joined by hyphens. */
 public final class TagNormalizer {
 
     private TagNormalizer() {

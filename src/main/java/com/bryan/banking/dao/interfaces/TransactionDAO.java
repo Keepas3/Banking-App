@@ -1,9 +1,10 @@
 package com.bryan.banking.dao.interfaces;
 
-import com.bryan.banking.model.Transaction;
-import com.bryan.banking.model.TransactionType;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import com.bryan.banking.model.Transaction;
+import com.bryan.banking.model.TransactionType;
 
 public interface TransactionDAO {
 
@@ -13,7 +14,5 @@ public interface TransactionDAO {
 
     List<Transaction> findByAccountIdAndType(int accountId, TransactionType type);
 
-    List<Transaction> findByAccountIdAndDateRange(int accountId,
-                                                   LocalDateTime from,
-                                                   LocalDateTime to);
+    List<Transaction> findByAccountIdAndDateRange(int accountId, LocalDateTime from,LocalDateTime to);
 }

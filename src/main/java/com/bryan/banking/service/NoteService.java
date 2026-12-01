@@ -8,7 +8,6 @@ import com.bryan.banking.model.AccountNote;
 import com.bryan.banking.model.ActionType;
 import com.bryan.banking.util.TagNormalizer;
 
-/** Rules for creating and reading account notes. */
 public class NoteService {
 
     private final NoteDAO noteDAO;
@@ -37,7 +36,9 @@ public class NoteService {
         return noteDAO.findByAccountId(accountId);
     }
 
-    /** Search terms are normalized the same way saved tags are. accountId null searches all accounts. */
+    public List <AccountNote> getNotesByEmployee(int employeeId) {
+        return noteDAO.findByEmployeeId(employeeId);
+    }
     public List<AccountNote> searchByTags(List<String> tags, boolean matchAll, Integer accountId) {
         return noteDAO.findByTags(TagNormalizer.normalize(tags), matchAll, accountId);
     }

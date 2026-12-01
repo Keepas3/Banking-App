@@ -68,6 +68,15 @@ public class NoteDAOImpl implements NoteDAO {
         return notes.distinct("tags", String.class).into(new ArrayList<>());
     }
 
+    @Override
+    public List<AccountNote> findByEmployeeId(int empid) {
+        List <AccountNote> result = new ArrayList<>();
+        for (Document doc : notes.find(Filters.eq("employeeId", empid)).sort(Sorts.descending("createdAt"))) {
+            result.add(toNote(doc));
+        }
+        return result;
+    }
+
     private AccountNote toNote(Document doc) {
         return new AccountNote(
                 doc.getInteger("accountId"),
