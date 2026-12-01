@@ -22,7 +22,6 @@ public class ConsoleUI {
     private final Scanner scanner;
 
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-    private static final DateTimeFormatter INPUT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     public ConsoleUI(AppContext ctx) {
         this.authService        = ctx.getAuthService();
@@ -53,8 +52,6 @@ public class ConsoleUI {
         }
     }
 
-    // ─── Auth ─────────────────────────────────────────────────────────────────
-
     private void customerLogin() {
         System.out.print("Username: ");
         String username = scanner.nextLine().trim();
@@ -66,6 +63,8 @@ public class ConsoleUI {
             customerMenu(customer);
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -86,6 +85,8 @@ public class ConsoleUI {
             customerMenu(customer);
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -100,10 +101,10 @@ public class ConsoleUI {
             employeeMenu(employee);
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
-
-    // ─── Customer Menu ────────────────────────────────────────────────────────
 
     private void customerMenu(Customer customer) {
         while (true) {
@@ -157,6 +158,8 @@ public class ConsoleUI {
             System.out.println("Opened " + type + " account. ID: " + account.getId());
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -169,6 +172,8 @@ public class ConsoleUI {
             System.out.printf("Deposited $%.2f. New balance: $%.2f%n", t.getAmount(), t.getBalanceAfter());
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -181,6 +186,8 @@ public class ConsoleUI {
             System.out.printf("Withdrew $%.2f. New balance: $%.2f%n", t.getAmount(), t.getBalanceAfter());
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -194,6 +201,8 @@ public class ConsoleUI {
             System.out.printf("Transferred $%.2f from account #%d to account #%d.%n", amount, fromId, toId);
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -209,24 +218,24 @@ public class ConsoleUI {
                 case "2" -> {
                     System.out.print("Type (DEPOSIT/WITHDRAWAL/TRANSFER_IN/TRANSFER_OUT/WIRE_TRANSFER): ");
                     TransactionType type = TransactionType.valueOf(scanner.nextLine().trim().toUpperCase());
-                    yield transactionService.getHistoryByType(accountId, type);
+                    yield transactionService.getCustomerHistoryByType(customer, accountId, type);
                 }
                 case "3" -> {
                     System.out.print("From date (yyyy-MM-dd): ");
-                    LocalDateTime from = LocalDateTime.parse(scanner.nextLine().trim() + " 00:00",
-                        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+                    LocalDateTime from = LocalDateTime.parse(scanner.nextLine().trim() + " 00:00", DT_FMT);
                     System.out.print("To date   (yyyy-MM-dd): ");
-                    LocalDateTime to = LocalDateTime.parse(scanner.nextLine().trim() + " 23:59",
-                        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-                    yield transactionService.getHistoryByDateRange(accountId, from, to);
+                    LocalDateTime to = LocalDateTime.parse(scanner.nextLine().trim() + " 23:59", DT_FMT);
+                    yield transactionService.getCustomerHistoryByDateRange(customer, accountId, from, to);
                 }
-                default -> transactionService.getHistory(accountId);
+                default -> transactionService.getCustomerHistory(customer, accountId);
             };
             printTransactions(txns);
         } catch (IllegalArgumentException | DateTimeParseException e) {
             System.out.println("Invalid input: " + e.getMessage());
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -235,18 +244,20 @@ public class ConsoleUI {
         String name = scanner.nextLine().trim();
         System.out.print("Email    [" + customer.getEmail() + "]: ");
         String email = scanner.nextLine().trim();
-        System.out.print("Phone    [" + customer.getPhone() + "]: ");
+        System.out.print("Phone    [" + (customer.getPhone() != null ? customer.getPhone() : "") + "]: ");
         String phone = scanner.nextLine().trim();
 
-        if (!name.isEmpty())  customer.setFullName(name);
-        if (!email.isEmpty()) customer.setEmail(email);
-        if (!phone.isEmpty()) customer.setPhone(phone);
+        String newName  = name.isEmpty()  ? customer.getFullName() : name;
+        String newEmail = email.isEmpty() ? customer.getEmail()    : email;
+        String newPhone = phone.isEmpty() ? customer.getPhone()    : phone;
 
         try {
-            authService.updateProfile(customer);
+            authService.updateProfile(customer, newName, newEmail, newPhone);
             System.out.println("Profile updated.");
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -260,6 +271,8 @@ public class ConsoleUI {
             System.out.println("Password changed.");
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -276,10 +289,10 @@ public class ConsoleUI {
             System.out.println("Account #" + accountId + " closed.");
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
-
-    // ─── Employee Menu ────────────────────────────────────────────────────────
 
     private void employeeMenu(Employee employee) {
         while (true) {
@@ -296,8 +309,8 @@ public class ConsoleUI {
             System.out.print("Choice: ");
 
             switch (scanner.nextLine().trim()) {
-                case "1" -> employeeLookupCustomer();
-                case "2" -> employeeViewHistory();
+                case "1" -> employeeLookupCustomer(employee);
+                case "2" -> employeeViewHistory(employee);
                 case "3" -> employeeWireTransfer(employee);
                 case "4" -> employeeFreeze(employee);
                 case "5" -> employeeUnfreeze(employee);
@@ -308,27 +321,47 @@ public class ConsoleUI {
         }
     }
 
-    private void employeeLookupCustomer() {
-        int customerId = promptInt("Customer ID: ");
+    private void employeeLookupCustomer(Employee employee) {
+        System.out.print("Search by Customer ID, username, name, or email: ");
+        String query = scanner.nextLine().trim();
         try {
-            List<Account> accounts = accountService.getAccounts(
-                new Customer() {{ setId(customerId); }}
-            );
-            if (accounts.isEmpty()) { System.out.println("No accounts for customer #" + customerId); return; }
-            System.out.println("\n── Accounts for Customer #" + customerId + " ──");
-            accounts.forEach(a -> System.out.printf("  ID: %-4d | %-8s | %-6s | $%.2f%n",
-                a.getId(), a.getType(), a.getStatus(), a.getBalance()));
+            List<Customer> matches;
+            if (query.matches("\\d+")) {
+                matches = List.of(authService.getCustomerById(employee, Integer.parseInt(query)));
+            } else {
+                matches = authService.searchCustomers(employee, query);
+            }
+            if (matches.isEmpty()) {
+                System.out.println("No customers found matching '" + query + "'.");
+                return;
+            }
+            for (Customer c : matches) {
+                System.out.printf("%nCustomer #%d: %s (@%s) | %s | Phone: %s%n",
+                    c.getId(), c.getFullName(), c.getUsername(), c.getEmail(),
+                    c.getPhone() != null ? c.getPhone() : "N/A");
+                List<Account> accounts = accountService.getAccounts(employee, c.getId());
+                if (accounts.isEmpty()) {
+                    System.out.println("  No active accounts.");
+                } else {
+                    accounts.forEach(a -> System.out.printf("  ID: %-4d | %-8s | %-6s | $%.2f%n",
+                        a.getId(), a.getType(), a.getStatus(), a.getBalance()));
+                }
+            }
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
-    private void employeeViewHistory() {
+    private void employeeViewHistory(Employee employee) {
         int accountId = promptInt("Account ID: ");
         try {
-            printTransactions(transactionService.getHistory(accountId));
+            printTransactions(transactionService.getHistory(employee, accountId));
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -343,6 +376,8 @@ public class ConsoleUI {
             System.out.printf("Wire transfer of $%.2f completed. Transaction ID: %d%n", t.getAmount(), t.getId());
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
@@ -353,20 +388,24 @@ public class ConsoleUI {
             System.out.println("Account #" + accountId + " frozen.");
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
 
     private void employeeUnfreeze(Employee employee) {
         int accountId = promptInt("Account ID to unfreeze: ");
+        System.out.print("Outcome note (required): ");
+        String note = scanner.nextLine().trim();
         try {
-            accountService.unfreezeAccount(employee, accountId);
+            accountService.unfreezeAccount(employee, accountId, note);
             System.out.println("Account #" + accountId + " unfrozen.");
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
+        } catch (RuntimeException e) {
+            System.out.println("System error: " + e.getMessage());
         }
     }
-
-    // ─── Helpers ──────────────────────────────────────────────────────────────
 
     private void printTransactions(List<Transaction> txns) {
         if (txns.isEmpty()) { System.out.println("No transactions found."); return; }

@@ -15,6 +15,25 @@ public class EmployeeDAOImpl implements EmployeeDAO {
     }
 
     @Override
+    public Employee create(Employee employee) {
+        String sql = "INSERT INTO employees (username, password_hash, full_name, email) VALUES (?, ?, ?, ?) RETURNING id, created_at";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, employee.getUsername());
+            ps.setString(2, employee.getPasswordHash());
+            ps.setString(3, employee.getFullName());
+            ps.setString(4, employee.getEmail());
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                employee.setId(rs.getInt("id"));
+                employee.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+            }
+            return employee;
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to create employee: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public Optional<Employee> findById(int id) {
         String sql = "SELECT * FROM employees WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
