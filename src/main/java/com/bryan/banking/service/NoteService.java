@@ -1,6 +1,8 @@
 package com.bryan.banking.service;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import com.bryan.banking.dao.interfaces.NoteDAO;
@@ -38,6 +40,16 @@ public class NoteService {
 
     public List <AccountNote> getNotesByEmployee(int employeeId) {
         return noteDAO.findByEmployeeId(employeeId);
+    }
+
+    public List<AccountNote> getNotesBetween(LocalDate from, LocalDate to) {
+    if (from.isAfter(to)) {
+                throw new IllegalArgumentException("Start date cannot be after end date");
+            }
+            ZoneId zone = ZoneId.systemDefault();
+            Instant start = from.atStartOfDay(zone).toInstant();
+            Instant end = to.plusDays(1).atStartOfDay(zone).toInstant();
+            return noteDAO.findByDateRange(start, end);
     }
     public List<AccountNote> searchByTags(List<String> tags, boolean matchAll, Integer accountId) {
         return noteDAO.findByTags(TagNormalizer.normalize(tags), matchAll, accountId);

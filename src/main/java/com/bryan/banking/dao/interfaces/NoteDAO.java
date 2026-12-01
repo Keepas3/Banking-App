@@ -1,5 +1,6 @@
 package com.bryan.banking.dao.interfaces;
 
+import java.time.Instant;
 import java.util.List;
 
 import com.bryan.banking.model.AccountNote;
@@ -15,4 +16,6 @@ public interface NoteDAO {
     List<String> findAllTags();
 
     List <AccountNote> findByEmployeeId(int employeeId);
+
+    List<AccountNote> findByDateRange(Instant start, Instant end);
 }

@@ -1,6 +1,8 @@
 package com.bryan.banking.dao;
 
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import com.bryan.banking.dao.interfaces.NoteDAO;
@@ -27,6 +29,14 @@ public class InMemoryNoteDAO implements NoteDAO {
                 .filter(n -> accountId == null || n.getAccountId() == accountId)
                 .filter(n -> matchAll ? n.getTags().containsAll(tags)
                         : tags.stream().anyMatch(n.getTags()::contains))
+                .toList();
+    }
+
+    @Override
+    public List<AccountNote> findByDateRange(Instant start, Instant end) {
+        return notes.stream()
+                .filter(n -> !n.getCreatedAt().isBefore(start) && n.getCreatedAt().isBefore(end))
+                .sorted(Comparator.comparing(AccountNote::getCreatedAt).reversed())
                 .toList();
     }
 

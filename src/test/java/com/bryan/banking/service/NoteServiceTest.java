@@ -1,5 +1,8 @@
 package com.bryan.banking.service;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -8,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.bryan.banking.dao.InMemoryLogDAO;
 import com.bryan.banking.dao.InMemoryNoteDAO;
+import com.bryan.banking.model.AccountNote;
 
 class NoteServiceTest {
 
@@ -44,5 +48,30 @@ class NoteServiceTest {
         service.createNote(7,42, "Visit", List.of("customer-contact"), null);
         assertEquals(1, service.getNotesByEmployee(3).size());
         assertEquals("Phone call", service.getNotesByEmployee(3).get(0).getText());
+    }
+    @Test
+    void findsNotesBetweenTwoDatesIncludingBothDays() {
+        saveNoteOn(LocalDate.of(2026, 10, 31), "Too early");
+        saveNoteOn(LocalDate.of(2026, 11, 1), "First day");
+        saveNoteOn(LocalDate.of(2026, 11, 30), "Last day");
+        saveNoteOn(LocalDate.of(2026, 12, 1), "Too late");
+
+        List<AccountNote> found = service.getNotesBetween(
+                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+
+        assertEquals(List.of("Last day", "First day"), // newest first
+                found.stream().map(AccountNote::getText).toList());
+    }
+
+    @Test
+    void rejectsStartDateAfterEndDate() {
+        assertThrows(IllegalArgumentException.class, () -> service.getNotesBetween(
+                LocalDate.of(2026, 11, 30), LocalDate.of(2026, 11, 1)));
+}
+
+    /** Saves straight to the DAO so the test can choose the date. */
+    private void saveNoteOn(LocalDate day, String text) {
+        Instant noon = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant();
+        notes.save(new AccountNote(42, noon, 3, null, null, List.of("general"), text));
     }
 }

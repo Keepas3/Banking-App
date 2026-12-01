@@ -1,5 +1,6 @@
 package com.bryan.banking.dao.mongo;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -72,6 +73,17 @@ public class NoteDAOImpl implements NoteDAO {
     public List<AccountNote> findByEmployeeId(int empid) {
         List <AccountNote> result = new ArrayList<>();
         for (Document doc : notes.find(Filters.eq("employeeId", empid)).sort(Sorts.descending("createdAt"))) {
+            result.add(toNote(doc));
+        }
+        return result;
+    }
+    @Override
+    public List<AccountNote> findByDateRange(Instant start, Instant end) {
+        Bson filter = Filters.and(
+                Filters.gte("createdAt", Date.from(start)),
+                Filters.lt("createdAt", Date.from(end)));
+        List<AccountNote> result = new ArrayList<>();
+        for (Document doc : notes.find(filter).sort(Sorts.descending("createdAt"))) {
             result.add(toNote(doc));
         }
         return result;
