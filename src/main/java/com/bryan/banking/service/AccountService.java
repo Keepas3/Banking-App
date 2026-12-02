@@ -199,7 +199,6 @@ public class AccountService {
             return wire;
         });
 
-        // Logged only AFTER the transfer is committed, so a MongoDB problem can never undo it.
         logAction(employee, ActionType.WIRE_TRANSFER, fromAccountId, from.getCustomerId(),
             "Wired $" + amount.toPlainString() + " from account #" + fromAccountId
                 + " to account #" + toAccountId + ". Note: " + note.trim());
@@ -221,7 +220,6 @@ public class AccountService {
         return account;
     }
 
-    /** Records an employee action. Does nothing if logging is not set up; never throws. */
     private void logAction(Employee employee, ActionType action, Integer accountId,
                            Integer customerId, String details) {
         if (logService != null) {

@@ -21,7 +21,7 @@ public class LogDAOImpl implements LogDAO {
 
     private final MongoCollection<Document> logs;
 
-        public LogDAOImpl(MongoDatabase database) {
+    public LogDAOImpl(MongoDatabase database) {
         this.logs = database.getCollection("activity_logs");
         logs.createIndex(Indexes.compoundIndex(
                 Indexes.ascending("accountId"), Indexes.descending("timestamp")));
@@ -41,18 +41,13 @@ public class LogDAOImpl implements LogDAO {
                 .append("customerId", log.getCustomerId())
                 .append("details", log.getDetails())
                 .append("timestamp", Date.from(log.getTimestamp()));
-        logs.insertOne(doc);
+        MongoGuard.run("Could not save the activity log.", () -> logs.insertOne(doc));
         return toLog(doc);
     }
 
     @Override
     public List<ActivityLog> findByAccountId(int accountId) {
-        List<ActivityLog> result = new ArrayList<>();
-        for (Document doc : logs.find(Filters.eq("accountId", accountId))
-                .sort(Sorts.descending("timestamp"))) {
-            result.add(toLog(doc));
-        }
-        return result;
+        return find(Filters.eq("accountId", accountId));
     }
 
     @Override
@@ -73,11 +68,13 @@ public class LogDAOImpl implements LogDAO {
     }
 
     private List<ActivityLog> find(Bson filter) {
-        List<ActivityLog> result = new ArrayList<>();
-        for (Document doc : logs.find(filter).sort(Sorts.descending("timestamp"))) {
-            result.add(toLog(doc));
-        }
-        return result;
+        return MongoGuard.run("Could not read the activity logs.", () -> {
+            List<ActivityLog> result = new ArrayList<>();
+            for (Document doc : logs.find(filter).sort(Sorts.descending("timestamp"))) {
+                result.add(toLog(doc));
+            }
+            return result;
+        });
     }
 
     private ActivityLog toLog(Document doc) {

@@ -1,5 +1,7 @@
 package com.bryan.banking.dao.postgres;
 
+import com.bryan.banking.exception.DataAccessException;
+
 import com.bryan.banking.dao.interfaces.TransactionDAO;
 import com.bryan.banking.model.Transaction;
 import com.bryan.banking.model.TransactionType;
@@ -38,7 +40,7 @@ public class TransactionDAOImpl implements TransactionDAO {
             }
             return transaction;
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to create transaction: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to create transaction.", e);
         }
     }
 
@@ -49,7 +51,7 @@ public class TransactionDAOImpl implements TransactionDAO {
             ps.setInt(1, accountId);
             return mapRows(ps.executeQuery());
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to get transactions: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to get transactions.", e);
         }
     }
 
@@ -61,7 +63,7 @@ public class TransactionDAOImpl implements TransactionDAO {
             ps.setString(2, type.name());
             return mapRows(ps.executeQuery());
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to get transactions: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to get transactions.", e);
         }
     }
 
@@ -74,7 +76,7 @@ public class TransactionDAOImpl implements TransactionDAO {
             ps.setTimestamp(3, Timestamp.valueOf(to));
             return mapRows(ps.executeQuery());
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to get transactions: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to get transactions.", e);
         }
     }
 

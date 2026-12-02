@@ -1,6 +1,7 @@
 package com.bryan.banking.dao.postgres;
 
 import com.bryan.banking.dao.interfaces.TransactionManager;
+import com.bryan.banking.exception.DataAccessException;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -26,12 +27,12 @@ public class JdbcTransactionManager implements TransactionManager {
             throw e;
         } catch (SQLException e) {
             rollbackQuietly();
-            throw new RuntimeException("Database transaction failed: " + e.getMessage(), e);
+            throw new DataAccessException("Database transaction failed.", e);
         } finally {
             try {
                 connection.setAutoCommit(true);
             } catch (SQLException e) {
-                throw new RuntimeException("Failed to restore auto-commit: " + e.getMessage(), e);
+                throw new DataAccessException("Failed to restore auto-commit.", e);
             }
         }
     }

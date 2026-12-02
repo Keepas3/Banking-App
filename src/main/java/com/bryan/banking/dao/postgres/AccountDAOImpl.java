@@ -1,5 +1,7 @@
 package com.bryan.banking.dao.postgres;
 
+import com.bryan.banking.exception.DataAccessException;
+
 import com.bryan.banking.dao.interfaces.AccountDAO;
 import com.bryan.banking.model.Account;
 import com.bryan.banking.model.AccountStatus;
@@ -36,7 +38,7 @@ public class AccountDAOImpl implements AccountDAO {
             }
             return account;
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to create account: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to create account.", e);
         }
     }
 
@@ -49,7 +51,7 @@ public class AccountDAOImpl implements AccountDAO {
             if (rs.next()) return Optional.of(mapRow(rs));
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find account: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find account.", e);
         }
     }
 
@@ -63,7 +65,7 @@ public class AccountDAOImpl implements AccountDAO {
             while (rs.next()) accounts.add(mapRow(rs));
             return accounts;
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find accounts: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find accounts.", e);
         }
     }
 
@@ -75,7 +77,7 @@ public class AccountDAOImpl implements AccountDAO {
             ps.setInt(2, accountId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to update account status: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to update account status.", e);
         }
     }
 
@@ -87,7 +89,7 @@ public class AccountDAOImpl implements AccountDAO {
             ps.setInt(2, accountId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to update balance: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to update balance.", e);
         }
     }
 

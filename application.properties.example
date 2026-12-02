@@ -3,3 +3,5 @@ postgres.username=your_postgres_user
 postgres.password=your_postgres_password
 mongo.uri=mongodb://localhost:27017
 mongo.database=banking_notes
+admin.password=choose_a_strong_password
+

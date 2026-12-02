@@ -1,5 +1,7 @@
 package com.bryan.banking.dao.postgres;
 
+import com.bryan.banking.exception.DataAccessException;
+
 import com.bryan.banking.dao.interfaces.CustomerDAO;
 import com.bryan.banking.model.Customer;
 
@@ -32,7 +34,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             }
             return customer;
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to create customer: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to create customer.", e);
         }
     }
 
@@ -45,7 +47,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             if (rs.next()) return Optional.of(mapRow(rs));
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find customer: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find customer.", e);
         }
     }
 
@@ -58,7 +60,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             if (rs.next()) return Optional.of(mapRow(rs));
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find customer: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find customer.", e);
         }
     }
 
@@ -71,7 +73,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             if (rs.next()) return Optional.of(mapRow(rs));
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find customer by email: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find customer by email.", e);
         }
     }
 
@@ -88,7 +90,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             while (rs.next()) results.add(mapRow(rs));
             return results;
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to search customers: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to search customers.", e);
         }
     }
 
@@ -102,7 +104,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             ps.setInt(4, customer.getId());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to update customer: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to update customer.", e);
         }
     }
 
@@ -114,7 +116,7 @@ public class CustomerDAOImpl implements CustomerDAO {
             ps.setInt(2, customerId);
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to update password: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to update password.", e);
         }
     }
 

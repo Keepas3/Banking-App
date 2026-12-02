@@ -18,8 +18,8 @@ public class DatabaseConnection {
     public static Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
             Properties config = loadConfig();
-            String url      = setting(config, "PG_URL",      "postgres.url");
-            String user     = setting(config, "PG_USER",     "postgres.username");
+            String url = setting(config, "PG_URL",      "postgres.url");
+            String user  = setting(config, "PG_USER",     "postgres.username");
             String password = setting(config, "PG_PASSWORD", "postgres.password");
             connection = DriverManager.getConnection(url, user, password);
         }
@@ -36,7 +36,7 @@ public class DatabaseConnection {
         }
     }
 
-    private static Properties loadConfig() {
+    static Properties loadConfig() {
         Properties props = new Properties();
         Path file = Path.of("application.properties");
         if (Files.exists(file)) {
@@ -49,7 +49,7 @@ public class DatabaseConnection {
         return props;
     }
 
-    private static String setting(Properties config, String envName, String propKey) {
+    static String setting(Properties config, String envName, String propKey) {
         String value = System.getenv(envName);
         if (value == null || value.isBlank()) {
             value = config.getProperty(propKey);

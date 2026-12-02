@@ -23,7 +23,7 @@ public class NoteDAOImpl implements NoteDAO {
 
     public NoteDAOImpl(MongoDatabase database) {
         this.notes = database.getCollection("account_notes");
-                notes.createIndex(Indexes.ascending("tags"));
+        notes.createIndex(Indexes.ascending("tags"));
         notes.createIndex(Indexes.compoundIndex(
                 Indexes.ascending("accountId"), Indexes.descending("createdAt")));
     }
@@ -37,18 +37,13 @@ public class NoteDAOImpl implements NoteDAO {
                 .append("tags", note.getTags())
                 .append("relatedTransactionId", note.getRelatedTransactionId())
                 .append("createdAt", Date.from(note.getCreatedAt()));
-        notes.insertOne(doc);
+        MongoGuard.run("Could not save the note.", () -> notes.insertOne(doc));
         return toNote(doc);
     }
 
     @Override
     public List<AccountNote> findByAccountId(int accountId) {
-        List<AccountNote> result = new ArrayList<>();
-        for (Document doc : notes.find(Filters.eq("accountId", accountId))
-                .sort(Sorts.descending("createdAt"))) {
-            result.add(toNote(doc));
-        }
-        return result;
+        return find(Filters.eq("accountId", accountId));
     }
 
         @Override
@@ -57,36 +52,36 @@ public class NoteDAOImpl implements NoteDAO {
         if (accountId != null) {
             filter = Filters.and(filter, Filters.eq("accountId", accountId));
         }
-        List<AccountNote> result = new ArrayList<>();
-        for (Document doc : notes.find(filter).sort(Sorts.descending("createdAt"))) {
-            result.add(toNote(doc));
-        }
-        return result;
+        return find(filter);
     }
 
     @Override
     public List<String> findAllTags() {
-        return notes.distinct("tags", String.class).into(new ArrayList<>());
+        return MongoGuard.run("Could not read the tags.",
+                () -> notes.distinct("tags", String.class).into(new ArrayList<>()));
     }
 
     @Override
     public List<AccountNote> findByEmployeeId(int empid) {
-        List <AccountNote> result = new ArrayList<>();
-        for (Document doc : notes.find(Filters.eq("employeeId", empid)).sort(Sorts.descending("createdAt"))) {
-            result.add(toNote(doc));
-        }
-        return result;
+        return find(Filters.eq("employeeId", empid));
     }
+
     @Override
     public List<AccountNote> findByDateRange(Instant start, Instant end) {
         Bson filter = Filters.and(
                 Filters.gte("createdAt", Date.from(start)),
                 Filters.lt("createdAt", Date.from(end)));
-        List<AccountNote> result = new ArrayList<>();
-        for (Document doc : notes.find(filter).sort(Sorts.descending("createdAt"))) {
-            result.add(toNote(doc));
-        }
-        return result;
+        return find(filter);
+    }
+
+    private List<AccountNote> find(Bson filter) {
+        return MongoGuard.run("Could not read the notes.", () -> {
+            List<AccountNote> result = new ArrayList<>();
+            for (Document doc : notes.find(filter).sort(Sorts.descending("createdAt"))) {
+                result.add(toNote(doc));
+            }
+            return result;
+        });
     }
 
     private AccountNote toNote(Document doc) {

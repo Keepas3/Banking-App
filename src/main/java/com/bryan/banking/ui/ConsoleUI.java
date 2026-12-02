@@ -13,6 +13,7 @@ import java.util.Scanner;
 
 import com.bryan.banking.config.AppContext;
 import com.bryan.banking.exception.BankingException;
+import com.bryan.banking.exception.DataAccessException;
 import com.bryan.banking.model.Account;
 import com.bryan.banking.model.AccountNote;
 import com.bryan.banking.model.AccountType;
@@ -33,8 +34,8 @@ public class ConsoleUI {
     private final AuthService authService;
     private final AccountService accountService;
     private final TransactionService transactionService;
-    private final NoteService noteService;                // null if MongoDB is not connected
-    private final ActivityLogService activityLogService;  // null if MongoDB is not connected
+    private final NoteService noteService;
+    private final ActivityLogService activityLogService;
     private final Scanner scanner;
 
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -82,7 +83,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -104,7 +105,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -120,7 +121,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -177,7 +178,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -191,7 +192,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -205,7 +206,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -220,7 +221,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -253,7 +254,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -275,7 +276,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -290,7 +291,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -308,7 +309,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -382,7 +383,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -393,7 +394,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -409,7 +410,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -421,7 +422,7 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
@@ -435,12 +436,11 @@ public class ConsoleUI {
         } catch (BankingException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (RuntimeException e) {
-            System.out.println("System error: " + e.getMessage());
+            showSystemError(e);
         }
     }
 
-    // MongoDB stuff 
-
+    //mongodb stufff
     private void employeeAddNote(Employee employee) {
         if (!mongoAvailable()) return;
         int accountId = promptInt("Account ID: ");
@@ -595,6 +595,14 @@ public class ConsoleUI {
         return true;
     }
 
+    private void showSystemError(RuntimeException e) {
+        if (e instanceof DataAccessException) {
+            System.out.println("Error: " + e.getMessage() + " Please try again.");
+        } else {
+            System.out.println("Something went wrong. Please try again.");
+        }
+    }
+
     private void showMongoError(RuntimeException e) {
         if (e instanceof NumberFormatException) {
             System.out.println("IDs must be whole numbers.");
@@ -603,7 +611,7 @@ public class ConsoleUI {
         } else if (e instanceof BankingException || e instanceof IllegalArgumentException) {
             System.out.println("Error: " + e.getMessage());
         } else {
-            System.out.println("System error: could not use MongoDB. " + e.getMessage());
+            showSystemError(e);
         }
     }
 

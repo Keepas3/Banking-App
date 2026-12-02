@@ -1,5 +1,7 @@
 package com.bryan.banking.dao.postgres;
 
+import com.bryan.banking.exception.DataAccessException;
+
 import com.bryan.banking.dao.interfaces.EmployeeDAO;
 import com.bryan.banking.model.Employee;
 
@@ -29,7 +31,7 @@ public class EmployeeDAOImpl implements EmployeeDAO {
             }
             return employee;
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to create employee: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to create employee.", e);
         }
     }
 
@@ -42,7 +44,7 @@ public class EmployeeDAOImpl implements EmployeeDAO {
             if (rs.next()) return Optional.of(mapRow(rs));
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find employee: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find employee.", e);
         }
     }
 
@@ -55,7 +57,7 @@ public class EmployeeDAOImpl implements EmployeeDAO {
             if (rs.next()) return Optional.of(mapRow(rs));
             return Optional.empty();
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to find employee: " + e.getMessage(), e);
+            throw new DataAccessException("Failed to find employee.", e);
         }
     }
 
