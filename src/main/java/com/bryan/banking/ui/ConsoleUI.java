@@ -323,6 +323,8 @@ public class ConsoleUI {
             System.out.println("6. Add note to account");
             System.out.println("7. View or search notes");
             System.out.println("8. View activity log");
+            System.out.println("9. Flag suspicious activity");
+            System.out.println("10. View open suspicious-activity flags");
             System.out.println("0. Logout");
             System.out.print("Choice: ");
 
@@ -335,6 +337,8 @@ public class ConsoleUI {
                 case "6" -> employeeAddNote(employee);
                 case "7" -> employeeViewNotes(employee);
                 case "8" -> employeeViewLogs(employee);
+                case "9" -> employeeFlagSuspicious(employee);
+                case "10" -> employeeViewOpenFlags(employee);
                 case "0" -> { System.out.println("Logged out."); return; }
                 default  -> System.out.println("Invalid choice.");
             }
@@ -444,13 +448,73 @@ public class ConsoleUI {
             accountService.getAccount(employee, accountId);   // stops here if the account does not exist
             System.out.print("Note text: ");
             String text = scanner.nextLine().trim();
-            System.out.print("Tags (comma separated): ");
-            List<String> tags = Arrays.asList(scanner.nextLine().split(","));
-            AccountNote saved = noteService.createNote(employee.getId(), accountId, text, tags, null);
+            showSuggestedTags(employee);
+            System.out.print("Tags (comma separated, at least one): ");
+            List<String> tags = parseTags(scanner.nextLine());
+            Integer transactionId = promptRelatedTransaction(employee, accountId);
+            AccountNote saved = noteService.createNote(employee, accountId, text, tags, transactionId);
             System.out.println("Note saved with tags " + saved.getTags());
         } catch (RuntimeException e) {
             showMongoError(e);
         }
+    }
+
+    private void employeeFlagSuspicious(Employee employee) {
+        if (!mongoAvailable()) return;
+        int accountId = promptInt("Account ID to flag: ");
+        try {
+            accountService.getAccount(employee, accountId);
+            System.out.print("What looks suspicious? ");
+            String text = scanner.nextLine().trim();
+            System.out.println("The note is tagged 'suspicious-activity' automatically.");
+            showSuggestedTags(employee);
+            System.out.print("Extra tags (comma separated, or leave blank): ");
+            List<String> extraTags = parseTags(scanner.nextLine());
+            Integer transactionId = promptRelatedTransaction(employee, accountId);
+            AccountNote saved = noteService.flagSuspicious(employee, accountId, text, extraTags, transactionId);
+            System.out.println("Account #" + accountId + " flagged. Note tags: " + saved.getTags());
+        } catch (RuntimeException e) {
+            showMongoError(e);
+        }
+    }
+
+    private void employeeViewOpenFlags(Employee employee) {
+        if (!mongoAvailable()) return;
+        try {
+            List<AccountNote> open = noteService.getOpenSuspiciousFlags(employee);
+            if (open.isEmpty()) {
+                System.out.println("No accounts have open suspicious-activity flags.");
+                return;
+            }
+            System.out.println("Accounts with open flags (latest flag shown, newest first):");
+            printNotes(open);
+            System.out.println("To close a flag, add a note tagged 'resolved' to the account (menu option 6).");
+        } catch (RuntimeException e) {
+            showMongoError(e);
+        }
+    }
+
+    private void showSuggestedTags(Employee employee) {
+        System.out.println("Suggested tags: " + String.join(", ", noteService.getSuggestedTags(employee)));
+        List<String> others = noteService.getOtherTagsInUse(employee);
+        if (!others.isEmpty()) {
+            System.out.println("Other tags already in use: " + String.join(", ", others));
+        }
+        System.out.println("(You can also type a new tag.)");
+    }
+
+    private List<String> parseTags(String line) {
+        if (line.isBlank()) return List.of();
+        return Arrays.asList(line.split(","));
+    }
+
+    private Integer promptRelatedTransaction(Employee employee, int accountId) {
+        System.out.print("Related transaction ID (leave blank for none): ");
+        String typed = scanner.nextLine().trim();
+        if (typed.isEmpty()) return null;
+        int transactionId = Integer.parseInt(typed);
+        transactionService.getTransaction(employee, accountId, transactionId);
+        return transactionId;
     }
 
     private void employeeViewNotes(Employee employee) {
@@ -463,7 +527,7 @@ public class ConsoleUI {
                 case "1" -> {
                     int accountId = promptInt("Account ID: ");
                     accountService.getAccount(employee, accountId);
-                    printNotes(noteService.getNotes(accountId));
+                    printNotes(noteService.getNotes(employee, accountId));
                 }
                 case "2" -> {
                     System.out.print("Tags (comma separated): ");
@@ -473,13 +537,13 @@ public class ConsoleUI {
                     System.out.print("Account ID (leave blank for all accounts): ");
                     String typed = scanner.nextLine().trim();
                     Integer accountId = typed.isEmpty() ? null : Integer.valueOf(typed);
-                    printNotes(noteService.searchByTags(tags, matchAll, accountId));
+                    printNotes(noteService.searchByTags(employee, tags, matchAll, accountId));
                 }
-                case "3" -> printNotes(noteService.getNotesByEmployee(promptInt("Employee ID: ")));
+                case "3" -> printNotes(noteService.getNotesByEmployee(employee, promptInt("Employee ID: ")));
                 case "4" -> {
                     LocalDate from = promptDate("From (yyyy-MM-dd): ");
                     LocalDate to = promptDate("To   (yyyy-MM-dd): ");
-                    printNotes(noteService.getNotesBetween(from, to));
+                    printNotes(noteService.getNotesBetween(employee, from, to));
                 }
                 default -> System.out.println("Invalid choice.");
             }
@@ -498,9 +562,9 @@ public class ConsoleUI {
                 case "1" -> {
                     int accountId = promptInt("Account ID: ");
                     accountService.getAccount(employee, accountId);
-                    printLogs(activityLogService.getLogs(accountId));
+                    printLogs(activityLogService.getLogs(employee, accountId));
                 }
-                case "2" -> printLogs(activityLogService.getLogsByEmployee(promptInt("Employee ID: ")));
+                case "2" -> printLogs(activityLogService.getLogsByEmployee(employee, promptInt("Employee ID: ")));
                 case "3" -> {
                     System.out.println("Actions: " + Arrays.toString(ActionType.values()));
                     System.out.print("Action: ");
@@ -509,12 +573,12 @@ public class ConsoleUI {
                         .filter(a -> a.name().equals(typed))
                         .findFirst()
                         .orElseThrow(() -> new IllegalArgumentException("Please type one of the listed actions."));
-                    printLogs(activityLogService.getLogsByAction(action));
+                    printLogs(activityLogService.getLogsByAction(employee, action));
                 }
                 case "4" -> {
                     LocalDate from = promptDate("From (yyyy-MM-dd): ");
                     LocalDate to = promptDate("To   (yyyy-MM-dd): ");
-                    printLogs(activityLogService.getLogsBetween(from, to));
+                    printLogs(activityLogService.getLogsBetween(employee, from, to));
                 }
                 default -> System.out.println("Invalid choice.");
             }
@@ -546,8 +610,10 @@ public class ConsoleUI {
     private void printNotes(List<AccountNote> notes) {
         if (notes.isEmpty()) { System.out.println("No notes found."); return; }
         for (AccountNote n : notes) {
-            System.out.printf("[%s] account #%d, employee #%d %s: %s%n",
-                formatInstant(n.getCreatedAt()), n.getAccountId(), n.getEmployeeId(), n.getTags(), n.getText());
+            String linked = n.getRelatedTransactionId() != null
+                ? " (transaction #" + n.getRelatedTransactionId() + ")" : "";
+            System.out.printf("[%s] account #%d, employee #%d %s: %s%s%n",
+                formatInstant(n.getCreatedAt()), n.getAccountId(), n.getEmployeeId(), n.getTags(), n.getText(), linked);
         }
     }
 

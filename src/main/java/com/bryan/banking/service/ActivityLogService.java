@@ -6,8 +6,10 @@ import java.time.ZoneId;
 import java.util.List;
 
 import com.bryan.banking.dao.interfaces.LogDAO;
+import com.bryan.banking.exception.BankingException;
 import com.bryan.banking.model.ActionType;
 import com.bryan.banking.model.ActivityLog;
+import com.bryan.banking.model.Employee;
 
 public class ActivityLogService {
 
@@ -36,17 +38,23 @@ public class ActivityLogService {
         return failed;
     }
 
-    public List<ActivityLog> getLogs(int accountId) {
+    public List<ActivityLog> getLogs(Employee employee, int accountId) {
+        requireEmployee(employee);
         return logDAO.findByAccountId(accountId);
     }
-    public List<ActivityLog> getLogsByEmployee(int empId) {
-        return logDAO.findByEmployeeId(empId);
+
+    public List<ActivityLog> getLogsByEmployee(Employee employee, int actorId) {
+        requireEmployee(employee);
+        return logDAO.findByEmployeeId(actorId);
     }
-    public List<ActivityLog> getLogsByAction(ActionType action) {
+
+    public List<ActivityLog> getLogsByAction(Employee employee, ActionType action) {
+        requireEmployee(employee);
         return logDAO.findByActionType(action);
     }
-    
-    public List<ActivityLog> getLogsBetween(LocalDate from, LocalDate to) {
+
+    public List<ActivityLog> getLogsBetween(Employee employee, LocalDate from, LocalDate to) {
+        requireEmployee(employee);
         if (from.isAfter(to)) {
             throw new IllegalArgumentException("Start date cannot be after end date");
         }
@@ -56,4 +64,9 @@ public class ActivityLogService {
         return logDAO.findByDateRange(start, end);
     }
 
+    private void requireEmployee(Employee employee) {
+        if (employee == null) {
+            throw new BankingException("Employee authorization required.");
+        }
+    }
 }

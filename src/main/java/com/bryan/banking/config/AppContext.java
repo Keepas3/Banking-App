@@ -54,7 +54,7 @@ public class AppContext {
         try {
             MongoDatabase mongo = MongoConnection.getDatabase();
             logs = new ActivityLogService(new LogDAOImpl(mongo));
-            notes = new NoteService(new NoteDAOImpl(mongo), logs);
+            notes = new NoteService(new NoteDAOImpl(mongo), logs, accountDAO);
         } catch (RuntimeException e) {
             System.err.println("Warning: MongoDB is unavailable, so notes and activity logs are turned off. "
                 + e.getMessage());
