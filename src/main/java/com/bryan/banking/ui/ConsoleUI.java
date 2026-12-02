@@ -1,24 +1,40 @@
 package com.bryan.banking.ui;
 
-import com.bryan.banking.config.AppContext;
-import com.bryan.banking.exception.BankingException;
-import com.bryan.banking.model.*;
-import com.bryan.banking.service.AccountService;
-import com.bryan.banking.service.AuthService;
-import com.bryan.banking.service.TransactionService;
-
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
+
+import com.bryan.banking.config.AppContext;
+import com.bryan.banking.exception.BankingException;
+import com.bryan.banking.model.Account;
+import com.bryan.banking.model.AccountNote;
+import com.bryan.banking.model.AccountType;
+import com.bryan.banking.model.ActionType;
+import com.bryan.banking.model.ActivityLog;
+import com.bryan.banking.model.Customer;
+import com.bryan.banking.model.Employee;
+import com.bryan.banking.model.Transaction;
+import com.bryan.banking.model.TransactionType;
+import com.bryan.banking.service.AccountService;
+import com.bryan.banking.service.ActivityLogService;
+import com.bryan.banking.service.AuthService;
+import com.bryan.banking.service.NoteService;
+import com.bryan.banking.service.TransactionService;
 
 public class ConsoleUI {
 
     private final AuthService authService;
     private final AccountService accountService;
     private final TransactionService transactionService;
+    private final NoteService noteService;                // null if MongoDB is not connected
+    private final ActivityLogService activityLogService;  // null if MongoDB is not connected
     private final Scanner scanner;
 
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -27,6 +43,8 @@ public class ConsoleUI {
         this.authService        = ctx.getAuthService();
         this.accountService     = ctx.getAccountService();
         this.transactionService = ctx.getTransactionService();
+        this.noteService        = ctx.getNoteService();
+        this.activityLogService = ctx.getActivityLogService();
         this.scanner            = new Scanner(System.in);
     }
 
@@ -302,9 +320,9 @@ public class ConsoleUI {
             System.out.println("3. Wire transfer");
             System.out.println("4. Freeze account");
             System.out.println("5. Unfreeze account");
-            System.out.println("6. Add note to account     [coming soon]");
-            System.out.println("7. View account notes      [coming soon]");
-            System.out.println("8. View activity log       [coming soon]");
+            System.out.println("6. Add note to account");
+            System.out.println("7. View or search notes");
+            System.out.println("8. View activity log");
             System.out.println("0. Logout");
             System.out.print("Choice: ");
 
@@ -314,7 +332,9 @@ public class ConsoleUI {
                 case "3" -> employeeWireTransfer(employee);
                 case "4" -> employeeFreeze(employee);
                 case "5" -> employeeUnfreeze(employee);
-                case "6", "7", "8" -> System.out.println("Notes and logs coming soon (Bryan's side).");
+                case "6" -> employeeAddNote(employee);
+                case "7" -> employeeViewNotes(employee);
+                case "8" -> employeeViewLogs(employee);
                 case "0" -> { System.out.println("Logged out."); return; }
                 default  -> System.out.println("Invalid choice.");
             }
@@ -405,6 +425,142 @@ public class ConsoleUI {
         } catch (RuntimeException e) {
             System.out.println("System error: " + e.getMessage());
         }
+    }
+
+    // MongoDB stuff 
+
+    private void employeeAddNote(Employee employee) {
+        if (!mongoAvailable()) return;
+        int accountId = promptInt("Account ID: ");
+        try {
+            accountService.getAccount(employee, accountId);   // stops here if the account does not exist
+            System.out.print("Note text: ");
+            String text = scanner.nextLine().trim();
+            System.out.print("Tags (comma separated): ");
+            List<String> tags = Arrays.asList(scanner.nextLine().split(","));
+            AccountNote saved = noteService.createNote(employee.getId(), accountId, text, tags, null);
+            System.out.println("Note saved with tags " + saved.getTags());
+        } catch (RuntimeException e) {
+            showMongoError(e);
+        }
+    }
+
+    private void employeeViewNotes(Employee employee) {
+        if (!mongoAvailable()) return;
+        System.out.println("1. Notes on one account  2. Search by tags  3. Notes by employee  4. Notes by date range");
+        System.out.print("Choice: ");
+        String choice = scanner.nextLine().trim();
+        try {
+            switch (choice) {
+                case "1" -> {
+                    int accountId = promptInt("Account ID: ");
+                    accountService.getAccount(employee, accountId);
+                    printNotes(noteService.getNotes(accountId));
+                }
+                case "2" -> {
+                    System.out.print("Tags (comma separated): ");
+                    List<String> tags = Arrays.asList(scanner.nextLine().split(","));
+                    System.out.print("Match 1. any of the tags  2. all of the tags: ");
+                    boolean matchAll = scanner.nextLine().trim().equals("2");
+                    System.out.print("Account ID (leave blank for all accounts): ");
+                    String typed = scanner.nextLine().trim();
+                    Integer accountId = typed.isEmpty() ? null : Integer.valueOf(typed);
+                    printNotes(noteService.searchByTags(tags, matchAll, accountId));
+                }
+                case "3" -> printNotes(noteService.getNotesByEmployee(promptInt("Employee ID: ")));
+                case "4" -> {
+                    LocalDate from = promptDate("From (yyyy-MM-dd): ");
+                    LocalDate to = promptDate("To   (yyyy-MM-dd): ");
+                    printNotes(noteService.getNotesBetween(from, to));
+                }
+                default -> System.out.println("Invalid choice.");
+            }
+        } catch (RuntimeException e) {
+            showMongoError(e);
+        }
+    }
+
+    private void employeeViewLogs(Employee employee) {
+        if (!mongoAvailable()) return;
+        System.out.println("1. Log for one account  2. By employee  3. By action  4. By date range");
+        System.out.print("Choice: ");
+        String choice = scanner.nextLine().trim();
+        try {
+            switch (choice) {
+                case "1" -> {
+                    int accountId = promptInt("Account ID: ");
+                    accountService.getAccount(employee, accountId);
+                    printLogs(activityLogService.getLogs(accountId));
+                }
+                case "2" -> printLogs(activityLogService.getLogsByEmployee(promptInt("Employee ID: ")));
+                case "3" -> {
+                    System.out.println("Actions: " + Arrays.toString(ActionType.values()));
+                    System.out.print("Action: ");
+                    String typed = scanner.nextLine().trim().toUpperCase();
+                    ActionType action = Arrays.stream(ActionType.values())
+                        .filter(a -> a.name().equals(typed))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException("Please type one of the listed actions."));
+                    printLogs(activityLogService.getLogsByAction(action));
+                }
+                case "4" -> {
+                    LocalDate from = promptDate("From (yyyy-MM-dd): ");
+                    LocalDate to = promptDate("To   (yyyy-MM-dd): ");
+                    printLogs(activityLogService.getLogsBetween(from, to));
+                }
+                default -> System.out.println("Invalid choice.");
+            }
+        } catch (RuntimeException e) {
+            showMongoError(e);
+        }
+    }
+
+    private boolean mongoAvailable() {
+        if (noteService == null || activityLogService == null) {
+            System.out.println("Notes and activity logs are unavailable because MongoDB is not connected.");
+            return false;
+        }
+        return true;
+    }
+
+    private void showMongoError(RuntimeException e) {
+        if (e instanceof NumberFormatException) {
+            System.out.println("IDs must be whole numbers.");
+        } else if (e instanceof DateTimeParseException) {
+            System.out.println("Dates must look like 2026-11-30.");
+        } else if (e instanceof BankingException || e instanceof IllegalArgumentException) {
+            System.out.println("Error: " + e.getMessage());
+        } else {
+            System.out.println("System error: could not use MongoDB. " + e.getMessage());
+        }
+    }
+
+    private void printNotes(List<AccountNote> notes) {
+        if (notes.isEmpty()) { System.out.println("No notes found."); return; }
+        for (AccountNote n : notes) {
+            System.out.printf("[%s] account #%d, employee #%d %s: %s%n",
+                formatInstant(n.getCreatedAt()), n.getAccountId(), n.getEmployeeId(), n.getTags(), n.getText());
+        }
+    }
+
+    private void printLogs(List<ActivityLog> logs) {
+        if (logs.isEmpty()) { System.out.println("No log entries found."); return; }
+        for (ActivityLog l : logs) {
+            System.out.printf("[%s] employee #%d %s | account %s | customer %s | %s%n",
+                formatInstant(l.getTimestamp()), l.getEmployeeId(), l.getActionType(),
+                l.getAccountId() != null ? "#" + l.getAccountId() : "-",
+                l.getCustomerId() != null ? "#" + l.getCustomerId() : "-",
+                l.getDetails() != null ? l.getDetails() : "");
+        }
+    }
+
+    private String formatInstant(Instant instant) {
+        return LocalDateTime.ofInstant(instant, ZoneId.systemDefault()).format(DT_FMT);
+    }
+
+    private LocalDate promptDate(String prompt) {
+        System.out.print(prompt);
+        return LocalDate.parse(scanner.nextLine().trim());
     }
 
     private void printTransactions(List<Transaction> txns) {
