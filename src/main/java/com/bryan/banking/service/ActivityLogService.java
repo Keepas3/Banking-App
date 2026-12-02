@@ -12,6 +12,7 @@ import com.bryan.banking.model.ActivityLog;
 public class ActivityLogService {
 
     private final LogDAO logDAO;
+    private boolean failureNotReported;
 
     public ActivityLogService(LogDAO logDAO) {
         this.logDAO = logDAO;
@@ -24,8 +25,15 @@ public class ActivityLogService {
                     customerId, details, Instant.now()));
             return true;
         } catch (RuntimeException e) {
+            failureNotReported = true;
             return false;
         }
+    }
+
+    public boolean takeFailure() {
+        boolean failed = failureNotReported;
+        failureNotReported = false;
+        return failed;
     }
 
     public List<ActivityLog> getLogs(int accountId) {

@@ -338,6 +338,14 @@ public class ConsoleUI {
                 case "0" -> { System.out.println("Logged out."); return; }
                 default  -> System.out.println("Invalid choice.");
             }
+            warnIfLogFailed();
+        }
+    }
+
+    private void warnIfLogFailed() {
+        if (activityLogService != null && activityLogService.takeFailure()) {
+            System.out.println("Warning: the action was completed, but its activity log entry could not be "
+                + "saved because MongoDB is not responding.");
         }
     }
 

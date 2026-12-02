@@ -1,24 +1,37 @@
 package com.bryan.banking.service;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 import com.bryan.banking.dao.interfaces.AccountDAO;
 import com.bryan.banking.dao.interfaces.TransactionDAO;
 import com.bryan.banking.dao.interfaces.TransactionManager;
 import com.bryan.banking.exception.BankingException;
-import com.bryan.banking.model.*;
-
-import java.math.BigDecimal;
-import java.util.List;
+import com.bryan.banking.model.Account;
+import com.bryan.banking.model.AccountStatus;
+import com.bryan.banking.model.AccountType;
+import com.bryan.banking.model.ActionType;
+import com.bryan.banking.model.Customer;
+import com.bryan.banking.model.Employee;
+import com.bryan.banking.model.Transaction;
+import com.bryan.banking.model.TransactionType;
 
 public class AccountService {
 
     private final AccountDAO accountDAO;
     private final TransactionDAO transactionDAO;
     private final TransactionManager transactionManager;
+    private final ActivityLogService logService;   // null = employee actions are not logged
 
     public AccountService(AccountDAO accountDAO, TransactionDAO transactionDAO, TransactionManager transactionManager) {
+        this(accountDAO, transactionDAO, transactionManager, null);
+    }
+
+    public AccountService(AccountDAO accountDAO, TransactionDAO transactionDAO, TransactionManager transactionManager, ActivityLogService logService) {
         this.accountDAO = accountDAO;
         this.transactionDAO = transactionDAO;
         this.transactionManager = transactionManager;
+        this.logService = logService;
     }
 
     public Account openAccount(Customer customer, AccountType type) {
@@ -37,7 +50,10 @@ public class AccountService {
 
     public List<Account> getAccounts(Employee employee, int customerId) {
         if (employee == null) throw new BankingException("Employee authorization required.");
-        return accountDAO.findByCustomerId(customerId);
+        List<Account> accounts = accountDAO.findByCustomerId(customerId);
+        logAction(employee, ActionType.VIEW_CUSTOMER_ACCOUNTS, null, customerId,
+            "Viewed the accounts of customer #" + customerId);
+        return accounts;
     }
 
     public Account getAccount(Customer customer, int accountId) {
@@ -137,6 +153,7 @@ public class AccountService {
             throw new BankingException("Account is already frozen.");
         }
         accountDAO.updateStatus(accountId, AccountStatus.FROZEN);
+        logAction(employee, ActionType.FREEZE_ACCOUNT, accountId, account.getCustomerId(), "Froze the account");
     }
 
     public void unfreezeAccount(Employee employee, int accountId, String note) {
@@ -148,6 +165,8 @@ public class AccountService {
             throw new BankingException("Account is not frozen.");
         }
         accountDAO.updateStatus(accountId, AccountStatus.ACTIVE);
+        logAction(employee, ActionType.UNFREEZE_ACCOUNT, accountId, account.getCustomerId(),
+            "Unfroze the account. Note: " + note.trim());
     }
 
     public Transaction wireTransfer(Employee employee, int fromAccountId, int toAccountId,
@@ -166,19 +185,25 @@ public class AccountService {
         if (to.getStatus() != AccountStatus.ACTIVE) throw new BankingException("Destination account is not active.");
         if (from.getBalance().compareTo(amount) < 0) throw new BankingException("Insufficient funds.");
 
-        return transactionManager.runInTransaction(() -> {
+        Transaction result = transactionManager.runInTransaction(() -> {
             BigDecimal fromBalance = from.getBalance().subtract(amount);
             BigDecimal toBalance = to.getBalance().add(amount);
 
             accountDAO.updateBalance(fromAccountId, fromBalance);
             accountDAO.updateBalance(toAccountId, toBalance);
 
-            Transaction result = transactionDAO.create(buildTransaction(fromAccountId, TransactionType.WIRE_TRANSFER,
+            Transaction wire = transactionDAO.create(buildTransaction(fromAccountId, TransactionType.WIRE_TRANSFER,
                 amount, fromBalance, employee.getId(), note.trim()));
             transactionDAO.create(buildTransaction(toAccountId, TransactionType.TRANSFER_IN,
                 amount, toBalance, employee.getId(), "Wire transfer from account #" + fromAccountId));
-            return result;
+            return wire;
         });
+
+        // Logged only AFTER the transfer is committed, so a MongoDB problem can never undo it.
+        logAction(employee, ActionType.WIRE_TRANSFER, fromAccountId, from.getCustomerId(),
+            "Wired $" + amount.toPlainString() + " from account #" + fromAccountId
+                + " to account #" + toAccountId + ". Note: " + note.trim());
+        return result;
     }
 
     private Account getOwnedActiveAccount(int customerId, int accountId) {
@@ -194,6 +219,14 @@ public class AccountService {
             throw new BankingException("Account is closed.");
         }
         return account;
+    }
+
+    /** Records an employee action. Does nothing if logging is not set up; never throws. */
+    private void logAction(Employee employee, ActionType action, Integer accountId,
+                           Integer customerId, String details) {
+        if (logService != null) {
+            logService.record(employee.getId(), action, accountId, customerId, details);
+        }
     }
 
     private void validateAmount(BigDecimal amount) {

@@ -48,10 +48,7 @@ public class AppContext {
         this.transactionDAO     = new TransactionDAOImpl(connection);
         this.transactionManager = new JdbcTransactionManager(connection);
 
-        this.authService        = new AuthService(customerDAO, employeeDAO);
-        this.accountService     = new AccountService(accountDAO, transactionDAO, transactionManager);
-        this.transactionService = new TransactionService(transactionDAO, accountDAO);
-
+        // MongoDB comes first because AccountService needs the log service to record employee actions.
         ActivityLogService logs = null;
         NoteService notes = null;
         try {
@@ -64,6 +61,10 @@ public class AppContext {
         }
         this.activityLogService = logs;
         this.noteService = notes;
+
+        this.authService        = new AuthService(customerDAO, employeeDAO);
+        this.accountService     = new AccountService(accountDAO, transactionDAO, transactionManager, logs);
+        this.transactionService = new TransactionService(transactionDAO, accountDAO);
 
         this.authService.ensureDefaultEmployee("admin", "admin123", "Bank Admin", "admin@bankapp.local");
     }
